@@ -1,0 +1,1 @@
+-- Usulan perubahan skema dari Claude Code. Review dulu sebelum dijalankan.
