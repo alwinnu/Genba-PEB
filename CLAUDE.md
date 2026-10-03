@@ -39,9 +39,12 @@ PRD lengkap: `docs/PRD.md`. Skema database: `docs/schema.sql`.
 
 ## 3. Aturan Keras
 
-1. **JANGAN pernah mengubah skema database lewat kode.** Skema dikelola manual di
-   Supabase SQL Editor. Kalau butuh kolom/tabel baru, TULIS SQL-nya di
-   `docs/schema-changes.sql` dan beri tahu saya. Jangan jalankan migrasi sendiri.
+1. **Perubahan skema database hanya lewat MCP Supabase, dan hanya setelah saya
+   setujui secara eksplisit.** Kalau butuh kolom/tabel baru: tulis SQL-nya di
+   `docs/schema-changes.sql`, jelaskan ke saya, tunggu izin, baru jalankan via
+   `apply_migration`. Jangan pernah mengubah skema dari kode aplikasi. Setelah
+   skema berubah, jalankan security advisor dan regenerate
+   `lib/supabase/database.types.ts`. Project: `sgcyktmtqhvapycjdizo` (Singapore).
 2. **JANGAN memakai `SUPABASE_SERVICE_ROLE_KEY` di komponen client.** Server-side saja
    (API route / server action).
 3. **JANGAN menonaktifkan atau melewati RLS.** Kalau query gagal karena RLS,
