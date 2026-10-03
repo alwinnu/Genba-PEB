@@ -1,6 +1,20 @@
--- Usulan perubahan skema dari Claude Code. Review dulu sebelum dijalankan.
--- Jalankan di Supabase SQL Editor SETELAH docs/schema.sql Script 1–7.
--- Semua bagian di bawah sudah diuji di PostgreSQL 16 lokal (stub auth.uid()).
+-- Perubahan skema di luar docs/schema.sql.
+--
+-- STATUS: SUDAH DITERAPKAN ke project Supabase "Genba PEB"
+--         (sgcyktmtqhvapycjdizo, ap-southeast-1) pada 2026-10-03 via MCP,
+--         atas izin eksplisit Alwin. Urutan migrasi:
+--           01_extensions_enums_tables   = schema.sql Script 1–3 (*)
+--           02_functions_triggers_view   = Script 4
+--           03_row_level_security        = Script 5
+--           04_seed_master_data          = Script 6
+--           05_schema_fixes              = Fix 1–4 di bawah
+--           06_storage_bucket_policies   = Fix 5 + Script 7
+--           07_advisor_hardening         = Fix 6
+--         (*) Beda dari schema.sql: extension uuid-ossp & vector dipasang di
+--             schema `extensions` (standar Supabase), bukan `public`.
+--         Diverifikasi di DB asli: nomor GNB-YYMM-001/002, due_date dari SLA,
+--         PIC lain tidak bisa lihat temuan, PIC tidak bisa jadi admin/closing,
+--         activity_logs terisi tiap perubahan status.
 
 -- ============================================================
 -- Fix 1 — Nomor temuan GNB-YYMM-NNN gagal mulai temuan ke-2
@@ -106,3 +120,26 @@ end; $$;
 create trigger trg_guard_finding
   before update on public.findings
   for each row execute function public.guard_finding_update();
+
+-- ============================================================
+-- Fix 5 — Bucket foto dibuat lewat SQL (bukan UI) dengan batasan
+-- ============================================================
+-- Maks 10 MB per file, hanya gambar.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('finding-photos', 'finding-photos', false, 10485760,
+        array['image/jpeg','image/png','image/webp','image/heic','image/heif']);
+
+-- ============================================================
+-- Fix 6 — Saran Supabase security advisor
+-- ============================================================
+-- search_path dikunci pada fungsi trigger (lint 0011).
+alter function public.set_finding_no()       set search_path = public;
+alter function public.set_due_date()         set search_path = public;
+alter function public.touch_updated_at()     set search_path = public;
+alter function public.log_status_change()    set search_path = public;
+alter function public.guard_profile_update() set search_path = public;
+alter function public.guard_finding_update() set search_path = public;
+-- handle_new_user hanya untuk trigger, tidak boleh dipanggil via /rpc.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+-- Sengaja DIBIARKAN: current_role() tetap bisa dieksekusi anon/authenticated
+-- karena dipakai semua policy RLS; fungsi ini hanya mengembalikan role pemanggil.
