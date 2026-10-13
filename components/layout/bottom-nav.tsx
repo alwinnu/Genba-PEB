@@ -13,6 +13,9 @@ export function BottomNav() {
   const active = activeNavItem(pathname);
   const items = navItemsForRole(role).filter((item) => item.bottom);
 
+  // The capture form pins its own Save bar to the bottom; avoid stray taps on the nav.
+  if (pathname === "/temuan/baru") return null;
+
   return (
     <nav
       aria-label="Navigasi utama"
