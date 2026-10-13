@@ -709,6 +709,16 @@ export type Database = {
         Args: never
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      dashboard_stats: {
+        Args: {
+          p_area?: number
+          p_category?: number
+          p_from: string
+          p_pic?: string
+          p_to: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       finding_status: "open" | "in_progress" | "waiting_verification" | "closed"

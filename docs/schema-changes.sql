@@ -161,7 +161,7 @@ create policy "profile_read_authenticated" on public.profiles
   for select using (auth.uid() is not null);
 
 -- ============================================================
--- USULAN M5 (BELUM DITERAPKAN — menunggu persetujuan)
+-- APPLIED 2026-10-13 — migration 09_dashboard_stats
 -- Fix 8 — Fungsi agregat dashboard
 -- ============================================================
 -- Spec M5: agregat dihitung di database (target < 3 detik pada 1.000 temuan).
@@ -255,7 +255,7 @@ revoke execute on function public.dashboard_stats(timestamptz, timestamptz, int,
 grant execute on function public.dashboard_stats(timestamptz, timestamptz, int, int, uuid) to authenticated;
 
 -- ============================================================
--- USULAN M5 (BELUM DITERAPKAN — menunggu persetujuan)
+-- APPLIED 2026-10-13 — migration 10_finding_no_overflow
 -- Fix 9 — Nomor temuan ke-1000 dalam sebulan bentrok
 -- ============================================================
 -- Bug: lpad(..., 3) MEMOTONG angka ≥ 1000 → "GNB-2610-100" dobel → insert
