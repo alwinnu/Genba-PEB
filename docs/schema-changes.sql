@@ -143,3 +143,17 @@ alter function public.guard_finding_update() set search_path = public;
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 -- Sengaja DIBIARKAN: current_role() tetap bisa dieksekusi anon/authenticated
 -- karena dipakai semua policy RLS; fungsi ini hanya mengembalikan role pemanggil.
+
+-- ============================================================
+-- USULAN M4 (BELUM DITERAPKAN — menunggu persetujuan)
+-- Fix 7 — PIC tidak bisa melihat nama pengguna lain
+-- ============================================================
+-- Masalah: policy "profile_self_read" membatasi role pic hanya ke profilnya
+--   sendiri. Akibatnya di halaman detail temuan, PIC melihat "Pengguna lain"
+--   untuk auditor yang melapor, menolak, atau memverifikasi temuannya.
+-- Usulan: semua user login boleh MEMBACA profil (nama, role, departemen).
+--   Konsekuensi: PIC juga bisa membaca email & no. HP rekan lewat API.
+--   Untuk aplikasi internal satu departemen ini dianggap wajar (setara buku
+--   telepon kantor). Menulis tetap dibatasi seperti sebelumnya.
+create policy "profile_read_authenticated" on public.profiles
+  for select using (auth.uid() is not null);
