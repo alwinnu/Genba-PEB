@@ -59,3 +59,24 @@ export function dueText(dueDate: string | null, status: FindingStatus | null) {
   if (days === 0) return { text: "Jatuh tempo hari ini", late: false };
   return { text: `Sisa ${days} hari`, late: false };
 }
+
+// Reporting period = calendar month in WIB, as "YYYY-MM".
+export function currentPeriodWib() {
+  return todayWib().slice(0, 7);
+}
+
+export function isPeriod(p: string | undefined): p is string {
+  return !!p && /^\d{4}-(0[1-9]|1[0-2])$/.test(p);
+}
+
+// [from, to) bounds of a month in WIB, as ISO timestamps with offset.
+export function periodRange(period: string) {
+  const [y, m] = period.split("-").map(Number);
+  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+  return { from: `${period}-01T00:00:00+07:00`, to: `${next}-01T00:00:00+07:00` };
+}
+
+const monthFmt = new Intl.DateTimeFormat("id-ID", { month: "short", year: "numeric", timeZone: "UTC" });
+export function formatPeriod(period: string) {
+  return monthFmt.format(new Date(`${period}-01T00:00:00Z`));
+}

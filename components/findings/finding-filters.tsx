@@ -20,7 +20,7 @@ export function FindingFiltersForm({
   lookups: Lookups;
   showPic: boolean;
 }) {
-  const activeCount = (["sesi", "area", "kategori", "status", "pic", "overdue"] as const).filter(
+  const activeCount = (["periode", "sesi", "area", "kategori", "status", "pic", "overdue"] as const).filter(
     (k) => filters[k]
   ).length;
 
@@ -50,6 +50,12 @@ export function FindingFiltersForm({
           )}
         </summary>
         <div className="grid gap-3 border-t p-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Input
+            type="month"
+            name="periode"
+            defaultValue={filters.periode ?? ""}
+            aria-label="Periode (bulan temuan dibuat)"
+          />
           <NativeSelect name="sesi" defaultValue={filters.sesi ?? ""} aria-label="Sesi">
             <option value="">Semua sesi</option>
             {lookups.sessions.map((s) => (

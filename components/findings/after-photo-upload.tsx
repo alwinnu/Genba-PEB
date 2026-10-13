@@ -10,6 +10,7 @@ import { compressPhoto, PhotoError } from "@/lib/image-compress";
 import type { StoredPhoto } from "@/lib/photo-store";
 import { createClient } from "@/lib/supabase/client";
 import { uploadPhotos } from "@/lib/upload-photos";
+import { CameraCapture, cameraSupported } from "./camera-capture";
 
 const MAX_AFTER = 5;
 
@@ -28,9 +29,10 @@ export function AfterPhotoUpload({
   const galleryRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<string>();
   const [message, setMessage] = useState<string>();
+  const [cameraOpen, setCameraOpen] = useState(false);
   const room = MAX_AFTER - existing;
 
-  async function handle(files: FileList | null) {
+  async function handle(files: FileList | File[] | null) {
     if (!files?.length) return;
     setMessage(undefined);
     const list = Array.from(files).slice(0, room);
@@ -73,6 +75,20 @@ export function AfterPhotoUpload({
 
   return (
     <div className="space-y-2">
+      {cameraOpen && (
+        <CameraCapture
+          maxShots={room}
+          onClose={() => setCameraOpen(false)}
+          onDone={(blobs) => {
+            setCameraOpen(false);
+            handle(blobs.map((b, i) => new File([b], `after-${i + 1}.jpg`, { type: "image/jpeg" })));
+          }}
+          onFallback={() => {
+            cameraRef.current?.click();
+            setCameraOpen(false);
+          }}
+        />
+      )}
       {[cameraRef, galleryRef].map((ref, i) => (
         <input
           key={i}
@@ -89,7 +105,11 @@ export function AfterPhotoUpload({
         />
       ))}
       <div className="grid grid-cols-[1fr_auto] gap-2">
-        <Button type="button" disabled={!!progress} onClick={() => cameraRef.current?.click()}>
+        <Button
+          type="button"
+          disabled={!!progress}
+          onClick={() => (cameraSupported() ? setCameraOpen(true) : cameraRef.current?.click())}
+        >
           {progress ? <Loader2 className="animate-spin" /> : <Camera />}
           {progress ?? "Foto After"}
         </Button>
