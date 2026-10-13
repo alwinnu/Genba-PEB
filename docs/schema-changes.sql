@@ -145,8 +145,10 @@ revoke execute on function public.handle_new_user() from public, anon, authentic
 -- karena dipakai semua policy RLS; fungsi ini hanya mengembalikan role pemanggil.
 
 -- ============================================================
--- USULAN M4 (BELUM DITERAPKAN — menunggu persetujuan)
 -- Fix 7 — PIC tidak bisa melihat nama pengguna lain
+-- STATUS: DITERAPKAN 2026-10-13 (migrasi 08_profile_read_authenticated),
+--   atas persetujuan Alwin. Diverifikasi: PIC membaca semua profil, tidak bisa
+--   mengubah profil orang lain; anon tetap tidak bisa membaca.
 -- ============================================================
 -- Masalah: policy "profile_self_read" membatasi role pic hanya ke profilnya
 --   sendiri. Akibatnya di halaman detail temuan, PIC melihat "Pengguna lain"
