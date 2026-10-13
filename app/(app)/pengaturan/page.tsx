@@ -1,10 +1,11 @@
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, LogOut } from "lucide-react";
 
 import { UserAvatar } from "@/components/layout/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getCurrentProfile } from "@/lib/auth";
-import { ROLE_LABELS } from "@/lib/nav";
+import { navItemsForRole, ROLE_LABELS } from "@/lib/nav";
 import { signOut } from "../signout-action";
 
 export default async function SettingsPage() {
@@ -17,6 +18,11 @@ export default async function SettingsPage() {
     { label: "Role", value: ROLE_LABELS[profile.role] },
     { label: "Departemen", value: profile.department ?? "-" },
   ];
+
+  // Menus that don't fit in the mobile bottom bar (sidebar covers desktop).
+  const extraMenus = navItemsForRole(profile.role).filter(
+    (item) => !item.bottom && item.href !== "/pengaturan"
+  );
 
   return (
     <div className="mx-auto max-w-lg space-y-6">
@@ -40,6 +46,27 @@ export default async function SettingsPage() {
           ))}
         </CardContent>
       </Card>
+
+      {extraMenus.length > 0 && (
+        <Card className="md:hidden">
+          <CardContent className="divide-y p-0">
+            {extraMenus.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="flex min-h-14 items-center gap-3 px-6 font-medium"
+                >
+                  <Icon className="h-5 w-5 text-muted-foreground" />
+                  <span className="flex-1">{item.label}</span>
+                  <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                </Link>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
 
       <form action={signOut}>
         <Button type="submit" variant="outline" size="lg" className="w-full text-destructive">
