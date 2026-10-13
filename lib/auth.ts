@@ -25,6 +25,6 @@ export const getCurrentProfile = cache(async () => {
 export async function requireRole(roles: UserRole[]) {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
-  if (!roles.includes(profile.role)) redirect("/");
+  if (!roles.includes(profile.role)) redirect("/?akses=ditolak");
   return profile;
 }

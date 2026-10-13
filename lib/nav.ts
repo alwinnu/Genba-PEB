@@ -1,4 +1,13 @@
-import { ClipboardList, FileBarChart, Home, ListChecks, Plus, Settings, Database } from "lucide-react";
+import {
+  CalendarDays,
+  ClipboardList,
+  Database,
+  FileBarChart,
+  Home,
+  ListChecks,
+  Plus,
+  Settings,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import type { UserRole } from "@/lib/supabase/types";
@@ -23,6 +32,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/temuan/baru", label: "Temuan Baru", icon: Plus, roles: ["admin", "auditor"], bottom: true, primary: true },
   { href: "/tugas-saya", label: "Tugas Saya", icon: ListChecks, roles: ["admin", "auditor", "pic"], bottom: true },
   { href: "/laporan", label: "Laporan", icon: FileBarChart, roles: ["admin", "auditor", "viewer"], bottom: true },
+  { href: "/sesi", label: "Sesi Genba", icon: CalendarDays, roles: ["admin", "auditor"], bottom: false },
   { href: "/master", label: "Master Data", icon: Database, roles: ["admin"], bottom: false },
   { href: "/pengaturan", label: "Pengaturan", icon: Settings, roles: ALL, bottom: false },
 ];

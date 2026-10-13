@@ -1,5 +1,8 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
+
+import { AccessDeniedNotice } from "@/components/layout/access-denied-notice";
 import { AppFooter } from "@/components/layout/app-footer";
 import { AppHeader } from "@/components/layout/app-header";
 import { BottomNav } from "@/components/layout/bottom-nav";
@@ -28,7 +31,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="flex min-w-0 flex-1 flex-col">
           <AppHeader />
           {/* pb-24 keeps content clear of the fixed bottom nav on mobile. */}
-          <main className="flex-1 px-4 py-6 pb-24 md:px-8 md:pb-6">{children}</main>
+          <main className="flex-1 px-4 py-6 pb-24 md:px-8 md:pb-6">
+            <Suspense>
+              <AccessDeniedNotice />
+            </Suspense>
+            {children}
+          </main>
           <div className="pb-20 md:pb-0">
             <AppFooter />
           </div>
