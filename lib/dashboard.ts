@@ -24,19 +24,16 @@ export type DashboardStats = {
 // so the page never pulls raw rows to count in the browser.
 export async function loadDashboardStats(supabase: Supabase, period: string, f: DashboardFilters) {
   const { from, to } = periodRange(period);
-  // Cast: the function is not in the generated types until Fix 8 is applied
-  // and database.types.ts is regenerated.
-  const rpc = supabase.rpc.bind(supabase) as unknown as (
-    fn: string,
-    args: Record<string, unknown>
-  ) => Promise<{ data: DashboardStats | null; error: { code?: string; message: string } | null }>;
-  return rpc("dashboard_stats", {
+  // Omitted args fall back to the function's null defaults (no filter).
+  const { data, error } = await supabase.rpc("dashboard_stats", {
     p_from: from,
     p_to: to,
-    p_area: f.area ? Number(f.area) : null,
-    p_category: f.kategori ? Number(f.kategori) : null,
-    p_pic: f.pic || null,
+    p_area: f.area ? Number(f.area) : undefined,
+    p_category: f.kategori ? Number(f.kategori) : undefined,
+    p_pic: f.pic || undefined,
   });
+  // The function returns json; its shape is fixed by the SQL in docs/schema-changes.sql (Fix 8).
+  return { data: data as unknown as DashboardStats | null, error };
 }
 
 // Query string for /temuan drill-downs, carrying the dashboard filters along.
