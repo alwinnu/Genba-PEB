@@ -1,3 +1,4 @@
+import { isPeriod, periodRange } from "@/lib/finding-labels";
 import type { createClient } from "@/lib/supabase/server";
 import type { Database, FindingStatus } from "@/lib/supabase/types";
 import { PHOTO_BUCKET } from "@/lib/upload-photos";
@@ -10,6 +11,7 @@ const STATUSES: FindingStatus[] = ["open", "in_progress", "waiting_verification"
 
 export type FindingFilters = {
   q?: string;
+  periode?: string; // YYYY-MM, by created_at in WIB (same rule as the dashboard)
   sesi?: string;
   area?: string;
   kategori?: string;
@@ -61,6 +63,10 @@ export async function queryFindings(
 
   const q = cleanSearch(filters.q ?? "");
   if (q) query = query.or(`description.ilike.*${q}*,finding_no.ilike.*${q}*`);
+  if (isPeriod(filters.periode)) {
+    const { from, to } = periodRange(filters.periode);
+    query = query.gte("created_at", from).lt("created_at", to);
+  }
   if (filters.sesi) query = query.eq("session_id", Number(filters.sesi));
   if (filters.area) query = query.eq("area_id", Number(filters.area));
   if (filters.kategori) query = query.eq("category_id", Number(filters.kategori));

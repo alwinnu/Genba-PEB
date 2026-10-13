@@ -159,3 +159,120 @@ revoke execute on function public.handle_new_user() from public, anon, authentic
 --   telepon kantor). Menulis tetap dibatasi seperti sebelumnya.
 create policy "profile_read_authenticated" on public.profiles
   for select using (auth.uid() is not null);
+
+-- ============================================================
+-- USULAN M5 (BELUM DITERAPKAN — menunggu persetujuan)
+-- Fix 8 — Fungsi agregat dashboard
+-- ============================================================
+-- Spec M5: agregat dihitung di database (target < 3 detik pada 1.000 temuan).
+-- security invoker → RLS tetap berlaku (PIC hanya menghitung temuannya).
+-- Diuji di DB asli dalam transaksi yang di-rollback: 1.000 temuan dummy → 35 ms;
+-- KPI = jumlah di daftar dengan filter sama; anon ditolak (42501).
+create or replace function public.dashboard_stats(
+  p_from     timestamptz,
+  p_to       timestamptz,
+  p_area     int  default null,
+  p_category int  default null,
+  p_pic      uuid default null
+)
+returns json
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  with base as (
+    -- v_findings is security_invoker, so RLS applies: a PIC only counts
+    -- findings assigned to or reported by them.
+    select f.*
+    from v_findings f
+    where (p_area is null or f.area_id = p_area)
+      and (p_category is null or f.category_id = p_category)
+      and (p_pic is null or f.pic_id = p_pic)
+  ),
+  cur as (
+    select * from base where created_at >= p_from and created_at < p_to
+  ),
+  months as (
+    select generate_series(
+      date_trunc('month', p_from at time zone 'Asia/Jakarta') - interval '11 months',
+      date_trunc('month', p_from at time zone 'Asia/Jakarta'),
+      interval '1 month'
+    ) as m
+  ),
+  per_month as (
+    select date_trunc('month', created_at at time zone 'Asia/Jakarta') as m,
+           count(*) as total,
+           count(*) filter (where status = 'closed') as closed
+    from base
+    where created_at >= p_from - interval '12 months' and created_at < p_to
+    group by 1
+  )
+  select json_build_object(
+    'kpi', (
+      select json_build_object(
+        'total', count(*),
+        'open', count(*) filter (where status = 'open'),
+        'in_progress', count(*) filter (where status = 'in_progress'),
+        'waiting_verification', count(*) filter (where status = 'waiting_verification'),
+        'closed', count(*) filter (where status = 'closed'),
+        'overdue', count(*) filter (where is_overdue)
+      ) from cur
+    ),
+    'by_category', (
+      select coalesce(json_agg(json_build_object('id', category_id, 'count', n) order by n desc), '[]'::json)
+      from (select category_id, count(*) as n from cur group by category_id) t
+    ),
+    'by_area', (
+      select coalesce(json_agg(json_build_object('id', area_id, 'count', n) order by n desc), '[]'::json)
+      from (select area_id, count(*) as n from cur group by area_id) t
+    ),
+    'by_pic', (
+      select coalesce(json_agg(json_build_object(
+        'id', pic_id, 'open', o, 'in_progress', ip, 'waiting_verification', w, 'closed', c
+      ) order by (o + ip + w + c) desc), '[]'::json)
+      from (
+        select pic_id,
+               count(*) filter (where status = 'open') as o,
+               count(*) filter (where status = 'in_progress') as ip,
+               count(*) filter (where status = 'waiting_verification') as w,
+               count(*) filter (where status = 'closed') as c
+        from cur where pic_id is not null group by pic_id
+      ) t
+    ),
+    'trend', (
+      select json_agg(json_build_object(
+        'month', to_char(months.m, 'YYYY-MM'),
+        'total', coalesce(pm.total, 0),
+        'closed', coalesce(pm.closed, 0)
+      ) order by months.m)
+      from months left join per_month pm on pm.m = months.m
+    )
+  );
+$$;
+
+revoke execute on function public.dashboard_stats(timestamptz, timestamptz, int, int, uuid) from public, anon;
+grant execute on function public.dashboard_stats(timestamptz, timestamptz, int, int, uuid) to authenticated;
+
+-- ============================================================
+-- USULAN M5 (BELUM DITERAPKAN — menunggu persetujuan)
+-- Fix 9 — Nomor temuan ke-1000 dalam sebulan bentrok
+-- ============================================================
+-- Bug: lpad(..., 3) MEMOTONG angka ≥ 1000 → "GNB-2610-100" dobel → insert
+--      gagal (duplicate key). Ditemukan saat uji 1.000 data dummy.
+-- Fix: pad minimal 3 digit, tanpa memotong (001…999, lalu 1000, 1001…).
+create or replace function public.set_finding_no()
+returns trigger language plpgsql set search_path = public as $$
+declare
+  prefix text;
+  next_seq int;
+begin
+  prefix := 'GNB-' || to_char(now(), 'YYMM');
+  perform pg_advisory_xact_lock(hashtext(prefix));
+  select coalesce(max(split_part(finding_no, '-', 3)::int), 0) + 1
+    into next_seq
+    from public.findings
+   where finding_no like prefix || '-%';
+  new.finding_no := prefix || '-' || lpad(next_seq::text, greatest(3, length(next_seq::text)), '0');
+  return new;
+end; $$;
