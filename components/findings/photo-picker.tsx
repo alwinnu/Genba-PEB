@@ -6,6 +6,7 @@ import { Camera, ImagePlus, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { compressPhoto, PhotoError } from "@/lib/image-compress";
 import type { StoredPhoto } from "@/lib/photo-store";
+import { CameraCapture, cameraSupported } from "./camera-capture";
 
 export const MAX_PHOTOS = 5;
 
@@ -22,10 +23,11 @@ export function PhotoPicker({
   const galleryRef = useRef<HTMLInputElement>(null);
   const [processing, setProcessing] = useState(false);
   const [message, setMessage] = useState<string>();
+  const [cameraOpen, setCameraOpen] = useState(false);
   const urls = useObjectUrls(photos);
   const full = photos.length >= MAX_PHOTOS;
 
-  async function addFiles(fileList: FileList | null) {
+  async function addFiles(fileList: FileList | File[] | null) {
     if (!fileList?.length) return;
     setMessage(undefined);
     setProcessing(true);
@@ -49,8 +51,27 @@ export function PhotoPicker({
     setProcessing(false);
   }
 
+  function openCamera() {
+    if (cameraSupported()) setCameraOpen(true);
+    else cameraRef.current?.click();
+  }
+
   return (
     <div className="space-y-4">
+      {cameraOpen && (
+        <CameraCapture
+          maxShots={MAX_PHOTOS - photos.length}
+          onClose={() => setCameraOpen(false)}
+          onDone={(blobs) => {
+            setCameraOpen(false);
+            addFiles(blobs.map((b, i) => new File([b], `kamera-${i + 1}.jpg`, { type: "image/jpeg" })));
+          }}
+          onFallback={() => {
+            cameraRef.current?.click();
+            setCameraOpen(false);
+          }}
+        />
+      )}
       <input
         ref={cameraRef}
         type="file"
@@ -80,7 +101,7 @@ export function PhotoPicker({
         type="button"
         className="h-16 w-full text-lg [&_svg]:size-7"
         disabled={full || processing}
-        onClick={() => cameraRef.current?.click()}
+        onClick={openCamera}
       >
         {processing ? <Loader2 className="animate-spin" /> : <Camera />}
         {processing ? "Memproses foto..." : "Ambil Foto"}
